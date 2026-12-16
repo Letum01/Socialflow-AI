@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
+import { createClientServiceRole } from "@/lib/supabase/server";
+import { publishImagePost } from "@/services/image-post-publish.service";
+
+export const maxDuration = 60;
+
+async function processSchedule(req: Request) {
+  // Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` automatically.
+  // Keep SCHEDULER_SECRET as a local/backward-compatible fallback.
+  const expected = process.env.CRON_SECRET || process.env.SCHEDULER_SECRET || "";
+  const provided = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
+  const valid = expected.length >= 32 && provided.length === expected.length &&
+    timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
+  if (!valid) return NextResponse.json({ error: "Không được phép. Kiểm tra CRON_SECRET/SCHEDULER_SECRET." }, { status: 401 });
+
+  const db = createClientServiceRole();
+  const { data: jobs, error } = await db.rpc("claim_image_post_schedule");
+  if (error) return NextResponse.json({ error: `Không lấy được lịch đến hạn: ${error.message}` }, { status: 500 });
+  const job = Array.isArray(jobs) ? jobs[0] : null;
+  if (!job) return NextResponse.json({ processed: 0, message: "Không có bài đến hạn." });
+  try {
+    const result = await publishImagePost(job.post_id);
+    const status = result.results.every((item: { status: string }) => item.status === "published") ? "completed" : "needs_action";
+    await db.from("image_post_schedule").update({ status, finished_at: new Date().toISOString(), error_message: result.warning }).eq("post_id", job.post_id).eq("status", "processing");
+    return NextResponse.json({ processed: 1, status, results: result.results });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Kết quả đăng chưa xác định.";
+    await db.from("image_post_schedule").update({ status: "needs_action", finished_at: new Date().toISOString(), error_message: message }).eq("post_id", job.post_id).eq("status", "processing");
+    await db.from("posts").update({ status: "needs_action" }).eq("id", job.post_id).eq("status", "publishing");
+    return NextResponse.json({ processed: 1, status: "needs_action", error: message });
+  }
+}
+
+// Vercel Cron uses GET. POST remains available for local/manual workers.
+export async function GET(req: Request) {
+  return processSchedule(req);
+}
+
+export async function POST(req: Request) {
+  return processSchedule(req);
+}

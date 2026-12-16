@@ -1,0 +1,31 @@
+-- Seed data cho môi trường development
+-- Chạy trong Supabase SQL Editor hoặc qua migration
+
+-- Tạo profile mẫu (cần thay thế bằng UUID thực từ auth.users)
+-- INSERT INTO profiles (id, full_name, email, role)
+-- VALUES (
+--   '00000000-0000-0000-0000-000000000001',
+--   'Nguyễn Văn A',
+--   'nguyenvana@example.com',
+--   'owner'
+-- );
+
+-- Tạo workspace mẫu
+-- INSERT INTO workspaces (name, slug, description, industry, target_customers, brand_voice, owner_id)
+-- VALUES (
+--   'Shop Giày Dép Crocs',
+--   'shop-crocs',
+--   'Cửa hàng bán giày dép Crocs chính hãng',
+--   'Giày dép',
+--   'Thanniên tuổi trẻ, yêu thích thoi trang thoải mái',
+--   'Thân thiện, năng động, hiện đại',
+--   '00000000-0000-0000-0000-000000000001'
+-- );
+
+-- Thêm thành viên vào workspace
+-- INSERT INTO workspace_members (workspace_id, user_id, role)
+-- VALUES (
+--   (SELECT id FROM workspaces WHERE slug = 'shop-crocs'),
+--   '00000000-0000-0000-0000-000000000001',
+--   'owner'
+-- );

@@ -24,11 +24,18 @@
 .DS_Store
 *.pem
 
-# debug
+# debug and local runtime output
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+*.log
+*.pid
+*.tmp
+
+# local Next/agent backups
+/app.scaffold-backup/
+
 
 # env files (can opt-in for committing if needed)
 .env*

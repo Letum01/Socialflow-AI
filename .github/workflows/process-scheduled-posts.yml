@@ -1,0 +1,36 @@
+name: Process scheduled posts
+
+on:
+  schedule:
+    # GitHub Actions uses UTC. Runs every 5 minutes and processes due posts.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  process:
+    name: Publish due scheduled posts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Process due jobs
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${APP_URL:-}" ] || [ -z "${CRON_SECRET:-}" ]; then
+            echo "APP_URL and CRON_SECRET GitHub Secrets are required."
+            exit 1
+          fi
+
+          for attempt in $(seq 1 10); do
+            response=$(curl --fail-with-body --silent --show-error \
+              --max-time 55 \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              "${APP_URL%/}/api/scheduler/process")
+            echo "Attempt ${attempt}: ${response}"
+            processed=$(printf '%s' "$response" | jq -r '.processed // 0')
+            if [ "$processed" = "0" ]; then
+              break
+            fi
+          done

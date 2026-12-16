@@ -1,5 +1,18 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Scheduled publishing
+
+Scheduled publishing runs on the deployed application; your local computer does not need to stay on.
+
+1. Deploy this Next.js app to Vercel.
+2. Add `CRON_SECRET` to Vercel Environment Variables.
+3. Add GitHub repository secrets:
+   - `APP_URL`: the public Vercel URL, for example `https://your-app.vercel.app`
+   - `CRON_SECRET`: the same value as Vercel's `CRON_SECRET`
+4. Enable GitHub Actions. `.github/workflows/process-scheduled-posts.yml` runs every five minutes and also supports manual `Run workflow`.
+
+The worker processes due jobs in `image_post_schedule`. It can process up to 10 due posts per workflow run, so several posts per day are supported. The schedule is based on the timestamp saved by the app (Vietnam time is converted to an ISO timestamp before storage).
+
 ## Getting Started
 
 First, run the development server:
