@@ -14,3 +14,9 @@ it("does not allow insecure websockets in production", async () => {
   const response = await proxy(new NextRequest("https://example.com/workspace"));
   expect(response.headers.get("Content-Security-Policy")).not.toContain("ws://");
 });
+it("allows the scheduler authorization header to reach the protected route", async () => {
+  const response = await proxy(new NextRequest("https://example.com/api/scheduler/process", {
+    headers: { Authorization: "Bearer scheduler-secret" },
+  }));
+  expect(response.status).toBe(200);
+});

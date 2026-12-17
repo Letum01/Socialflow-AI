@@ -13,6 +13,15 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
+  // Scheduler authenticates itself with CRON_SECRET in the route handler.
+  // Let the Authorization header reach that handler instead of requiring an admin cookie.
+  const isSchedulerRequest = pathname === "/api/scheduler/process" && /^Bearer\s+\S+/i.test(request.headers.get("authorization") || "");
+  if (isSchedulerRequest) {
+    const response = NextResponse.next();
+    addSecurityHeaders(response);
+    return response;
+  }
+
   // Kiểm tra session cookie
   const adminSession = request.cookies.get("admin_session")?.value;
   
