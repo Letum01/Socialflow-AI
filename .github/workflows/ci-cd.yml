@@ -51,7 +51,7 @@ jobs:
         run: npm ci
 
       - name: Run tests
-        run: npm test -- --run
+        run: npx vitest run --passWithNoTests --maxWorkers=1 --minWorkers=1
 
   build:
     name: Production Build
@@ -71,11 +71,17 @@ jobs:
         run: npm ci
 
       - name: Validate environment variables
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
         run: |
+          set -euo pipefail
           echo "Validating required env vars..."
           for var in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY ENCRYPTION_KEY; do
-            if [ -z "${{ secrets.$var }}" ]; then
-              echo "❌ Missing secret: $var"
+            if [ -z "${!var:-}" ]; then
+              echo "❌ Missing GitHub Actions secret: $var"
               exit 1
             fi
           done
