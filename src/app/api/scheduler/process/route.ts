@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { createClientServiceRole } from "@/lib/supabase/server";
 import { publishImagePost } from "@/services/image-post-publish.service";
 
@@ -20,7 +20,18 @@ async function processSchedule(req: Request) {
   const provided = normalizeSecret(req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "");
   const valid = expected.length >= 32 && provided.length === expected.length &&
     timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
-  if (!valid) return NextResponse.json({ error: "Không được phép. Kiểm tra CRON_SECRET/SCHEDULER_SECRET." }, { status: 401 });
+  if (!valid) {
+    const fingerprint = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 12);
+    return NextResponse.json({
+      error: "Không được phép. Kiểm tra CRON_SECRET/SCHEDULER_SECRET.",
+      diagnostic: {
+        expectedLength: expected.length,
+        providedLength: provided.length,
+        expectedFingerprint: fingerprint(expected),
+        providedFingerprint: fingerprint(provided),
+      },
+    }, { status: 401 });
+  }
 
   const db = createClientServiceRole();
   const { data: jobs, error } = await db.rpc("claim_image_post_schedule");

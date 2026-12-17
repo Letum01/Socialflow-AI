@@ -78,7 +78,9 @@ jobs:
             echo "Attempt ${attempt}: HTTP ${http_code}"
 
             if [ "$http_code" = "401" ] || [ "$http_code" = "403" ]; then
-              echo "Scheduler authentication failed. Verify that GitHub's CRON_SECRET exactly matches Vercel's CRON_SECRET."
+              echo "Scheduler authentication failed. Secret diagnostics (fingerprints only):"
+              printf '%s\n' "$response" | jq 'del(.error)' || printf '%s\n' "$response"
+              echo "Verify that GitHub's CRON_SECRET exactly matches Vercel's CRON_SECRET."
               exit 1
             fi
 
