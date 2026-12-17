@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
-import { ADMIN_SESSION_TOKEN } from "@/lib/admin-auth";
+import { ADMIN_SESSION_COOKIE, ADMIN_SESSION_TOKEN } from "@/lib/admin-session";
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
+function getAdminPassword() {
+  const password = process.env.ADMIN_PASSWORD;
+  if (!password) throw new Error("ADMIN_PASSWORD chưa được cấu hình trên server.");
+  return password;
+}
 
 /**
  * Admin login endpoint
@@ -9,7 +13,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
  * Body: { password: string }
  */
 export async function GET(req: Request) {
-  const session = req.headers.get("cookie")?.match(/(?:^|;\\s*)admin_session=([^;]+)/)?.[1];
+  const session = req.headers.get("cookie")?.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${ADMIN_SESSION_COOKIE}=`))?.slice(ADMIN_SESSION_COOKIE.length + 1);
   return NextResponse.json({ authenticated: session === ADMIN_SESSION_TOKEN });
 }
 
@@ -22,7 +26,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Vui lòng nhập mật khẩu" }, { status: 400 });
     }
 
-    if (password !== ADMIN_PASSWORD) {
+    if (password !== getAdminPassword()) {
       return NextResponse.json({ error: "Mật khẩu không đúng" }, { status: 401 });
     }
 
@@ -34,7 +38,7 @@ export async function POST(req: Request) {
 
     // Set cookie session (hạn 24 giờ)
     response.cookies.set({
-      name: "admin_session",
+      name: ADMIN_SESSION_COOKIE,
       value: ADMIN_SESSION_TOKEN,
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -63,7 +67,7 @@ export async function PUT(_req: Request) {
   );
 
   response.cookies.set({
-    name: "admin_session",
+    name: ADMIN_SESSION_COOKIE,
     value: "",
     httpOnly: true,
     maxAge: 0,

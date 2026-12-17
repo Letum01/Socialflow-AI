@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 import { createClientServiceRole } from "@/lib/supabase/server";
+import { ADMIN_SESSION_COOKIE, ADMIN_SESSION_TOKEN } from "@/lib/admin-session";
 
-export const ADMIN_SESSION_COOKIE = "admin_session";
-export const ADMIN_SESSION_TOKEN = "admin_session_token";
+export { ADMIN_SESSION_COOKIE, ADMIN_SESSION_TOKEN } from "@/lib/admin-session";
 
 export async function requireAdmin() {
   const cookieStore = await cookies();
