@@ -17,6 +17,15 @@ it("rejects invalid secret", async () => {
   expect(response.status).toBe(401);
 });
 
+it("accepts secrets copied with quotes or line breaks", async () => {
+  const secret = "this-is-a-very-long-and-secure-secret-key-32";
+  vi.stubEnv("SCHEDULER_SECRET", `\"${secret}\"\n`);
+  vi.mocked(createClientServiceRole).mockReturnValue({ rpc: async () => ({ data: [], error: null }) } as unknown as Awaited<ReturnType<typeof createClientServiceRole>>);
+  const response = await POST(new Request("https://example.com/api/scheduler/process", { method: "POST", headers: { Authorization: `Bearer '${secret}'\r\n` } }));
+  expect(response.status).toBe(200);
+  expect((await response.json()).processed).toBe(0);
+});
+
 it("processes a claimed job and returns success", async () => {
   vi.stubEnv("SCHEDULER_SECRET", "this-is-a-very-long-and-secure-secret-key-32");
   vi.mocked(createClientServiceRole).mockReturnValue({

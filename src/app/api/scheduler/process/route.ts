@@ -5,11 +5,19 @@ import { publishImagePost } from "@/services/image-post-publish.service";
 
 export const maxDuration = 60;
 
+function normalizeSecret(value: string) {
+  const normalized = value.replace(/[\r\n]/g, "").trim();
+  if ((normalized.startsWith('"') && normalized.endsWith('"')) || (normalized.startsWith("'") && normalized.endsWith("'"))) {
+    return normalized.slice(1, -1).trim();
+  }
+  return normalized;
+}
+
 async function processSchedule(req: Request) {
   // Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` automatically.
   // Keep SCHEDULER_SECRET as a local/backward-compatible fallback.
-  const expected = (process.env.CRON_SECRET || process.env.SCHEDULER_SECRET || "").trim();
-  const provided = (req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "").trim();
+  const expected = normalizeSecret(process.env.CRON_SECRET || process.env.SCHEDULER_SECRET || "");
+  const provided = normalizeSecret(req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "");
   const valid = expected.length >= 32 && provided.length === expected.length &&
     timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
   if (!valid) return NextResponse.json({ error: "Không được phép. Kiểm tra CRON_SECRET/SCHEDULER_SECRET." }, { status: 401 });
