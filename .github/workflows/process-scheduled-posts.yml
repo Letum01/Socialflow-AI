@@ -50,6 +50,10 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -euo pipefail
+          APP_URL="${APP_URL//$'\r'/}"
+          APP_URL="${APP_URL//$'\n'/}"
+          CRON_SECRET="${CRON_SECRET//$'\r'/}"
+          CRON_SECRET="${CRON_SECRET//$'\n'/}"
           endpoint="${APP_URL%/}/api/scheduler/process"
           response_file="$(mktemp)"
           trap 'rm -f "$response_file"' EXIT

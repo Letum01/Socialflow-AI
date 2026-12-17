@@ -8,8 +8,8 @@ export const maxDuration = 60;
 async function processSchedule(req: Request) {
   // Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` automatically.
   // Keep SCHEDULER_SECRET as a local/backward-compatible fallback.
-  const expected = process.env.CRON_SECRET || process.env.SCHEDULER_SECRET || "";
-  const provided = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
+  const expected = (process.env.CRON_SECRET || process.env.SCHEDULER_SECRET || "").trim();
+  const provided = (req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "").trim();
   const valid = expected.length >= 32 && provided.length === expected.length &&
     timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
   if (!valid) return NextResponse.json({ error: "Không được phép. Kiểm tra CRON_SECRET/SCHEDULER_SECRET." }, { status: 401 });
