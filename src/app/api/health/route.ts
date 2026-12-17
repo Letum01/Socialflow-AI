@@ -39,10 +39,12 @@ export async function GET() {
       "post_analytics",
       "notifications",
       "activity_logs",
+      "image_post_schedule",
     ];
 
     for (const table of tables) {
-      const { error } = await supabase.from(table).select("id").limit(1);
+      const keyColumn = table === "image_post_schedule" ? "post_id" : "id";
+      const { error } = await supabase.from(table).select(keyColumn).limit(1);
       tableStatus[table] = !error;
       if (error && !dbError) {
         dbError = error.message;

@@ -83,7 +83,7 @@ function Composer({ workspaceId }: { workspaceId: string }) {
   return <section className="space-y-4 rounded-lg border p-4">
     <h2 className="text-xl font-semibold">Bài viết chữ + nhiều ảnh</h2>
     <p className="text-sm text-muted-foreground">Cần đăng nhập và có quyền biên tập workspace. Instagram dùng ảnh JPG; Threads tối đa 500 ký tự. Có thể đăng ngay hoặc lên lịch tối thiểu 10 phút tới, theo giờ Việt Nam.</p>
-    <div className="flex gap-4 text-sm underline"><Link href="/auth/login">Đăng nhập</Link><Link href="/media">Tải ảnh vào thư viện</Link><Link href="/social-accounts">Kết nối tài khoản</Link></div>
+    <div className="flex gap-4 text-sm underline"><Link href="/">Đăng nhập admin</Link><Link href="/media">Tải ảnh vào thư viện</Link><Link href="/social-accounts">Kết nối tài khoản</Link></div>
     {!workspaceId && <p>Hãy tạo và chọn workspace trước.</p>}
     <fieldset disabled={busy || !!postId} className="space-y-4">
       <label className="block">Nội dung / Caption<Textarea aria-label="Nội dung bài ảnh" value={content} onChange={(e) => setContent(e.target.value)} rows={5} maxLength={2200} /></label>

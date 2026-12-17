@@ -54,7 +54,7 @@ export async function login(data: LoginInput) {
 export async function logout() {
   const supabase = await createClientServer();
   await supabase.auth.signOut();
-  redirect("/auth/login");
+  redirect("/");
 }
 
 /**

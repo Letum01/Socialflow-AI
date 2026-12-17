@@ -34,21 +34,34 @@ async function processSchedule(req: Request) {
   }
 
   const db = createClientServiceRole();
-  const { data: jobs, error } = await db.rpc("claim_image_post_schedule");
-  if (error) return NextResponse.json({ error: `Không lấy được lịch đến hạn: ${error.message}` }, { status: 500 });
-  const job = Array.isArray(jobs) ? jobs[0] : null;
-  if (!job) return NextResponse.json({ processed: 0, message: "Không có bài đến hạn." });
-  try {
-    const result = await publishImagePost(job.post_id);
-    const status = result.results.every((item: { status: string }) => item.status === "published") ? "completed" : "needs_action";
-    await db.from("image_post_schedule").update({ status, finished_at: new Date().toISOString(), error_message: result.warning }).eq("post_id", job.post_id).eq("status", "processing");
-    return NextResponse.json({ processed: 1, status, results: result.results });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Kết quả đăng chưa xác định.";
-    await db.from("image_post_schedule").update({ status: "needs_action", finished_at: new Date().toISOString(), error_message: message }).eq("post_id", job.post_id).eq("status", "processing");
-    await db.from("posts").update({ status: "needs_action" }).eq("id", job.post_id).eq("status", "publishing");
-    return NextResponse.json({ processed: 1, status: "needs_action", error: message });
+  const processed: Array<{ postId: string; status: string; results?: unknown[]; error?: string }> = [];
+
+  // Claim and process several due posts in one invocation so a busy queue does not
+  // fall behind while Vercel Cron is running once per minute.
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const { data: jobs, error } = await db.rpc("claim_image_post_schedule");
+    if (error) return NextResponse.json({ error: `Không lấy được lịch đến hạn: ${error.message}`, processed: processed.length }, { status: 500 });
+    const job = Array.isArray(jobs) ? jobs[0] : null;
+    if (!job) break;
+
+    try {
+      const result = await publishImagePost(job.post_id);
+      const status = result.results.every((item: { status: string }) => item.status === "published") ? "completed" : "needs_action";
+      await db.from("image_post_schedule").update({ status, finished_at: new Date().toISOString(), error_message: result.warning }).eq("post_id", job.post_id).eq("status", "processing");
+      processed.push({ postId: job.post_id, status, results: result.results });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Kết quả đăng chưa xác định.";
+      await db.from("image_post_schedule").update({ status: "needs_action", finished_at: new Date().toISOString(), error_message: message }).eq("post_id", job.post_id).eq("status", "processing");
+      await db.from("posts").update({ status: "needs_action" }).eq("id", job.post_id).eq("status", "publishing");
+      processed.push({ postId: job.post_id, status: "needs_action", error: message });
+    }
   }
+
+  return NextResponse.json({
+    processed: processed.length,
+    message: processed.length ? undefined : "Không có bài đến hạn.",
+    jobs: processed,
+  });
 }
 
 // Vercel Cron uses GET. POST remains available for local/manual workers.

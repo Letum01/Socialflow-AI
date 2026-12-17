@@ -4,7 +4,7 @@ import { decodeAccessToken } from "@/integrations/threads/threads.client";
 // Shared application limit, deliberately conservative across providers.
 export async function publishMultipleImages(account: SocialAccount, caption: string, urls: string[]) {
   if (urls.length < 2 || urls.length > 10) throw new Error("Chọn từ 2 đến 10 ảnh.");
-  const base = account.platform === "threads" ? "https://graph.threads.com/v1.0" : "https://graph.facebook.com/v27.0";
+  const base = account.platform === "threads" ? "https://graph.threads.net/v1.0" : "https://graph.facebook.com/v27.0";
   const decodedToken = decodeAccessToken(account.access_token_encrypted);
   const headers = { Authorization: `Bearer ${decodedToken}` };
   async function request(path: string, body?: Record<string, string>) {

@@ -29,7 +29,9 @@ it("accepts secrets copied with quotes or line breaks", async () => {
 it("processes a claimed job and returns success", async () => {
   vi.stubEnv("SCHEDULER_SECRET", "this-is-a-very-long-and-secure-secret-key-32");
   vi.mocked(createClientServiceRole).mockReturnValue({
-    rpc: async () => ({ data: [{ post_id: "post-123", status: "pending", due_at: new Date().toISOString() }], error: null }),
+    rpc: vi.fn()
+      .mockResolvedValueOnce({ data: [{ post_id: "post-123", status: "pending", due_at: new Date().toISOString() }], error: null })
+      .mockResolvedValue({ data: [], error: null }),
     from: () => ({ update: () => ({ eq: () => ({ eq: async () => ({ error: null }) }) }) }),
   } as unknown as Awaited<ReturnType<typeof createClientServiceRole>>);
   const { publishImagePost } = await import("@/services/image-post-publish.service");
