@@ -16,6 +16,7 @@ concurrency:
 jobs:
   process:
     name: Publish due scheduled posts
+    environment: vercel
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
