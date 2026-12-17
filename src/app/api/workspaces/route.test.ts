@@ -31,5 +31,6 @@ it("explains missing owner setup without inserting a workspace", async () => {
   }));
   expect(response.status).toBe(409);
   expect((await response.json()).code).toBe("WORKSPACE_OWNER_REQUIRED");
-  expect(from).toHaveBeenCalledExactlyOnceWith("profiles");
+  expect(from).toHaveBeenCalledTimes(1);
+  expect(from).toHaveBeenCalledWith("profiles");
 });

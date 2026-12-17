@@ -24,7 +24,9 @@ export async function proxy(request: NextRequest) {
     }
     
     // Nếu là page request, redirect đến homepage (login)
-    return NextResponse.redirect(new URL("/", request.url));
+    const response = NextResponse.redirect(new URL("/", request.url));
+    addSecurityHeaders(response);
+    return response;
   }
 
   const response = NextResponse.next();
@@ -40,7 +42,7 @@ function addSecurityHeaders(response: NextResponse) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
-    "connect-src 'self' https: wss:",
+    `connect-src 'self' https: wss:${process.env.NODE_ENV === "development" ? " ws://localhost:3000" : ""}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
