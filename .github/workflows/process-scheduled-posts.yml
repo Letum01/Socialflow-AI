@@ -6,31 +6,95 @@ on:
     - cron: "*/5 * * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: process-scheduled-posts
+  cancel-in-progress: false
+
 jobs:
   process:
     name: Publish due scheduled posts
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
+      - name: Validate scheduler configuration
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${APP_URL:-}" ]; then
+            echo "Missing GitHub Actions secret: APP_URL"
+            exit 1
+          fi
+          if [[ ! "${APP_URL}" =~ ^https://[^/]+$ ]]; then
+            echo "APP_URL must be the HTTPS Vercel origin without a path or trailing slash"
+            exit 1
+          fi
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "Missing GitHub Actions secret: CRON_SECRET"
+            exit 1
+          fi
+          if [ "${#CRON_SECRET}" -lt 32 ]; then
+            echo "CRON_SECRET must contain at least 32 characters"
+            exit 1
+          fi
+          echo "Scheduler configuration is present for ${APP_URL}"
+
       - name: Process due jobs
         env:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -euo pipefail
-          if [ -z "${APP_URL:-}" ] || [ -z "${CRON_SECRET:-}" ]; then
-            echo "APP_URL and CRON_SECRET GitHub Secrets are required."
-            exit 1
-          fi
+          endpoint="${APP_URL%/}/api/scheduler/process"
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
 
           for attempt in $(seq 1 10); do
-            response=$(curl --fail-with-body --silent --show-error \
-              --max-time 55 \
+            set +e
+            http_code=$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
+              --connect-timeout 10 --max-time 55 \
               -H "Authorization: Bearer ${CRON_SECRET}" \
-              "${APP_URL%/}/api/scheduler/process")
-            echo "Attempt ${attempt}: ${response}"
-            processed=$(printf '%s' "$response" | jq -r '.processed // 0')
+              -H "Accept: application/json" \
+              "$endpoint")
+            curl_exit=$?
+            set -e
+
+            if [ "$curl_exit" -ne 0 ]; then
+              echo "Attempt ${attempt}: network request failed (curl exit ${curl_exit})"
+              if [ "$attempt" -lt 10 ]; then sleep 5; fi
+              continue
+            fi
+
+            response=$(cat "$response_file")
+            echo "Attempt ${attempt}: HTTP ${http_code}"
+
+            if [ "$http_code" = "401" ] || [ "$http_code" = "403" ]; then
+              echo "Scheduler authentication failed. Verify that GitHub's CRON_SECRET exactly matches Vercel's CRON_SECRET."
+              exit 1
+            fi
+
+            if [ "$http_code" -lt 200 ] || [ "$http_code" -ge 300 ]; then
+              echo "Scheduler returned HTTP ${http_code}: ${response}"
+              if [ "$http_code" -ge 500 ] && [ "$attempt" -lt 10 ]; then
+                sleep 5
+                continue
+              fi
+              exit 1
+            fi
+
+            if ! processed=$(printf '%s' "$response" | jq -er '.processed // 0'); then
+              echo "Scheduler returned invalid JSON: ${response}"
+              exit 1
+            fi
+            echo "Processed ${processed} scheduled post(s)."
             if [ "$processed" = "0" ]; then
-              break
+              exit 0
             fi
           done
+
+          echo "Scheduler did not respond successfully after 10 attempts."
+          exit 1
