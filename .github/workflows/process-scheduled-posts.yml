@@ -76,6 +76,7 @@ jobs:
 
             response=$(cat "$response_file")
             echo "Attempt ${attempt}: HTTP ${http_code}"
+            echo "Scheduler response: ${response}"
 
             if [ "$http_code" = "401" ] || [ "$http_code" = "403" ]; then
               echo "Scheduler authentication failed. Secret diagnostics (fingerprints only):"

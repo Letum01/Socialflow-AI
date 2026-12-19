@@ -4,13 +4,14 @@ import { createClientServiceRole } from "@/lib/supabase/server";
 import { requireWorkspaceEditor } from "@/lib/workspace-access";
 
 const schema = z.object({ scheduledAt: z.iso.datetime() });
+const MIN_SCHEDULE_AHEAD_MS = 5 * 60 * 1000;
 
 export async function POST(req: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!z.uuid().safeParse(id).success || !parsed.success) return NextResponse.json({ error: "Dữ liệu lịch không hợp lệ." }, { status: 400 });
   const due = new Date(parsed.data.scheduledAt);
-  if (due.getTime() < Date.now() + 10 * 60 * 1000) return NextResponse.json({ error: "Hãy chọn thời điểm ít nhất 10 phút trong tương lai." }, { status: 400 });
+  if (due.getTime() < Date.now() + MIN_SCHEDULE_AHEAD_MS) return NextResponse.json({ error: "Hãy chọn thời điểm ít nhất 5 phút trong tương lai." }, { status: 400 });
   const db = createClientServiceRole();
   const { data: post, error: postError } = await db.from("posts").select("id,workspace_id,status,scheduled_at").eq("id", id).single();
   if (postError || !post) return NextResponse.json({ error: "Không tìm thấy bài." }, { status: 404 });
