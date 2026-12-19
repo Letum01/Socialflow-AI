@@ -1,9 +1,8 @@
 name: Process scheduled posts
 
 on:
-  schedule:
-    # GitHub Actions uses UTC. Runs every 5 minutes and processes due posts.
-    - cron: "*/5 * * * *"
+  # GitHub schedule is intentionally disabled: it is best-effort and may skip runs.
+  # Use cron-job.org for the free five-minute scheduler.
   workflow_dispatch:
 
 permissions:

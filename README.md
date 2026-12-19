@@ -4,15 +4,18 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 Scheduled publishing runs on the deployed application; your local computer does not need to stay on.
 
-1. Deploy this Next.js app to Vercel using a **Pro or Enterprise** project. `vercel.json` configures Vercel Cron to call `/api/scheduler/process` every five minutes. Vercel Hobby only supports one cron execution per day and will reject this schedule during deployment.
-2. Add `CRON_SECRET` to Vercel Production Environment Variables. Vercel automatically sends it as `Authorization: Bearer <CRON_SECRET>` to the cron endpoint.
-3. Optional GitHub Actions fallback: add GitHub configuration in the Environment named `vercel`:
-   - Add Environment **Variable** `APP_URL`: the public Vercel URL, for example `https://your-app.vercel.app`.
-   - Add Environment **Secret** `CRON_SECRET`: the same value as Vercel's `CRON_SECRET`.
-   - Use `workflow_dispatch` for a manual run when needed. GitHub's `schedule` trigger is best-effort and may be delayed or skipped, so it is not the primary scheduler.
-4. After deploying, open Vercel Dashboard → Project → Observability → Schedules → Cron Jobs and confirm `/api/scheduler/process` is listed. Vercel Cron runs only on the Production deployment.
+1. Deploy this Next.js app to Vercel on the **Hobby** plan. `vercel.json` intentionally has no Vercel Cron because Hobby only supports one cron execution per day.
+2. Add `CRON_SECRET` to Vercel Production Environment Variables. Use a random value with at least 32 characters.
+3. Create a free job at [cron-job.org](https://cron-job.org/):
+   - URL: `https://<your-production-domain>/api/scheduler/process`
+   - Method: `GET`
+   - Schedule: every 5 minutes
+   - Header: `Authorization: Bearer <the same CRON_SECRET>`
+   - Enable execution history/notifications so failed calls are visible.
+4. Test the job once from cron-job.org. A successful response is HTTP 200 with JSON containing `processed`.
+5. GitHub Actions is kept for manual fallback only: use `Actions → Process scheduled posts → Run workflow`. Its automatic `schedule` trigger is disabled because GitHub may delay or skip scheduled runs.
 
-The five-minute cron is a polling interval; the exact start can be slightly late. The app accepts schedules at least five minutes in the future and stores the timestamp as ISO UTC (Vietnam time is converted before storage). The worker processes due jobs in `image_post_schedule`, up to 10 posts per run. A failed platform publish becomes `needs_action` and is not automatically retried, which prevents duplicate posts; use the calendar's retry action after fixing the account, token, media URL, or platform error.
+The external five-minute cron is a polling interval; the exact start can be slightly late. The app accepts schedules at least five minutes in the future and stores the timestamp as ISO UTC (Vietnam time is converted before storage). The worker processes due jobs in `image_post_schedule`, up to 10 posts per run. A failed platform publish becomes `needs_action` and is not automatically retried, which prevents duplicate posts; use the calendar's retry action after fixing the account, token, media URL, or platform error.
 
 ## Getting Started
 
